@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <th:block th:replace="fragments/header :: header"></th:block>
+</head>
+
+<body>
+
+<!-- Navbar -->
+<header th:replace="fragments/navbar :: navbar"></header>
+
+<main class="container py-4">
+
+    <!-- Título + botón -->
+    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+        <h2 class="mb-0" th:text="#{titulo.lista.cursos}">Lista de Cursos</h2>
+
+        <button class="btn btn-success"
+                data-bs-toggle="modal"
+                data-bs-target="#modalCurso"
+                onclick="limpiarModalCurso()">
+            <i class="bi bi-plus-circle"></i>
+            <span th:text="#{boton.nuevo.curso}">Nuevo Curso</span>
+        </button>
+    </div>
+
+    <!-- Alertas -->
+    <div th:if="${mensaje}" class="alert alert-success alert-dismissible fade show" role="alert">
+        <span th:text="${mensaje}"></span>
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+
+    <div th:if="${error}" class="alert alert-danger" th:text="${error}"></div>
+
+    <!-- Tabla dentro de card -->
+    <div class="card shadow-sm">
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-striped table-hover mb-0 align-middle">
+                    <thead class="table-dark">
+                    <tr>
+                        <th>ID</th>
+                        <th th:text="#{curso.nombre}">Nombre</th>
+                        <th th:text="#{curso.descripcion}">Descripción</th>
+                        <th th:text="#{curso.creditos}">Créditos</th>
+                        <th th:text="#{curso.estado}">Estado</th>
+                        <th th:text="#{curso.imagen}">Imagen</th>
+                        <th class="text-end" th:text="#{acciones}">Acciones</th>
+                    </tr>
+                    </thead>
+
+                    <tbody>
+                    <tr th:each="curso : ${cursos}">
+                        <td th:text="${curso.idCurso}"></td>
+                        <td th:text="${curso.nombre}"></td>
+                        <td th:text="${curso.descripcion}"></td>
+                        <td th:text="${curso.creditos}"></td>
+
+                        <td>
+                            <span th:if="${curso.estado}" class="badge bg-success" th:text="#{activo}">Activo</span>
+                            <span th:unless="${curso.estado}" class="badge bg-danger" th:text="#{inactivo}">Inactivo</span>
+                        </td>
+
+                        <td>
+                            <img th:if="${curso.imagen}"
+                                 th:src="${curso.imagen}"
+                                 width="50" height="50"
+                                 style="object-fit: cover; border-radius: .5rem;">
+                            <span th:unless="${curso.imagen}">-</span>
+                        </td>
+
+                        <td class="text-end">
+                            <div class="btn-group" role="group" aria-label="Acciones">
+                                <button class="btn btn-sm btn-warning"
+                                        data-bs-toggle="modal"
+                                        data-bs-target="#modalCurso"
+                                        th:onclick="'editarCurso(' + ${curso.idCurso} + ')'">
+                                    <i class="bi bi-pencil"></i>
+                                </button>
+
+                                <a class="btn btn-sm btn-danger"
+                                   th:href="@{/cursos/eliminar/{id}(id=${curso.idCurso})}"
+                                   onclick="return confirm('¿Eliminar curso? Se desvincularán los estudiantes.')">
+                                    <i class="bi bi-trash"></i>
+                                </a>
+                            </div>
+                        </td>
+                    </tr>
+
+                    <!-- Mensaje si no hay cursos -->
+                    <tr th:if="${#lists.isEmpty(cursos)}">
+                        <td colspan="7" class="text-center py-4 text-muted">
+                            No hay cursos registrados.
+                        </td>
+                    </tr>
+                    </tbody>
+
+                </table>
+            </div>
+        </div>
+    </div>
+
+</main>
+
+<!-- Modal crear/editar -->
+<div class="modal fade" id="modalCurso" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+
+            <form th:action="@{/cursos/guardar}" method="post" enctype="multipart/form-data" id="formCurso">
+
+                <div class="modal-header">
+                    <h5 class="modal-title" id="modalCursoTitle" th:text="#{modal.titulo.nuevo.curso}">Nuevo Curso</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+
+                <div class="modal-body">
+                    <input type="hidden" name="idCurso" id="idCurso">
+
+                    <div class="mb-3">
+                        <label for="nombre" class="form-label" th:text="#{curso.nombre}">Nombre</label>
+                        <input type="text" class="form-control" id="nombre" name="nombre" required>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="descripcion" class="form-label" th:text="#{curso.descripcion}">Descripción</label>
+                        <textarea class="form-control" id="descripcion" name="descripcion" rows="3"></textarea>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="creditos" class="form-label" th:text="#{curso.creditos}">Créditos</label>
+                        <input type="number" class="form-control" id="creditos" name="creditos" required>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="estado" class="form-label" th:text="#{curso.estado}">Estado</label>
+                        <select class="form-select" id="estado" name="estado">
+                            <option value="true" th:text="#{activo}">Activo</option>
+                            <option value="false" th:text="#{inactivo}">Inactivo</option>
+                        </select>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="imagenFile" class="form-label" th:text="#{curso.imagen}">Imagen</label>
+                        <input type="file" class="form-control" id="imagenFile" name="imagenFile" accept="image/*">
+                        <small class="text-muted" th:text="#{imagen.ayuda}">
+                            Dejar vacío para mantener la actual (en edición)
+                        </small>
+                    </div>
+
+                    <div id="imagenActual" class="mb-2" style="display:none;">
+                        <img src="" width="100" id="imgPreview" style="border-radius:.5rem; object-fit:cover;">
+                    </div>
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal" th:text="#{boton.cancelar}">
+                        Cancelar
+                    </button>
+                    <button type="submit" class="btn btn-primary" th:text="#{boton.guardar}">
+                        Guardar
+                    </button>
+                </div>
+
+            </form>
+
+        </div>
+    </div>
+</div>
+
+<!-- Footer -->
+<footer th:replace="fragments/footer :: footer"></footer>
+
+<!-- JS -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.2.3/dist/js/bootstrap.bundle.min.js"></script>
+
+<script>
+    function limpiarModalCurso() {
+        document.getElementById('formCurso').reset();
+        document.getElementById('idCurso').value = '';
+        document.getElementById('modalCursoTitle').innerText = 'Nuevo Curso';
+        document.getElementById('formCurso').action = '/cursos/guardar';
+        document.getElementById('imagenActual').style.display = 'none';
+    }
+
+    function editarCurso(id) {
+        fetch('/cursos/editar/' + id)
+            .then(response => response.json())
+            .then(data => {
+                document.getElementById('idCurso').value = data.idCurso;
+                document.getElementById('nombre').value = data.nombre;
+                document.getElementById('descripcion').value = data.descripcion;
+                document.getElementById('creditos').value = data.creditos;
+                document.getElementById('estado').value = data.estado;
+
+                if (data.imagen) {
+                    document.getElementById('imgPreview').src = data.imagen;
+                    document.getElementById('imagenActual').style.display = 'block';
+                } else {
+                    document.getElementById('imagenActual').style.display = 'none';
+                }
+
+                document.getElementById('modalCursoTitle').innerText = 'Editar Curso';
+                document.getElementById('formCurso').action = '/cursos/actualizar';
+            });
+    }
+</script>
+
+</body>
+</html>

@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <th:block th:replace="fragments/header :: header"></th:block>
+</head>
+
+<body>
+
+<header th:replace="fragments/navbar :: navbar"></header>
+
+<main class="container py-4">
+
+    <!-- Encabezado -->
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <h2 class="mb-0" th:text="#{titulo.lista.estudiantes}">Lista de Estudiantes</h2>
+
+        <button class="btn btn-success"
+                data-bs-toggle="modal"
+                data-bs-target="#modalEstudiante"
+                onclick="limpiarModalEstudiante()">
+            <i class="bi bi-plus-circle"></i>
+            <span th:text="#{boton.nuevo.estudiante}">Nuevo Estudiante</span>
+        </button>
+    </div>
+
+    <!-- Mensaje -->
+    <div th:if="${mensaje}" class="alert alert-success alert-dismissible fade show" role="alert">
+        <span th:text="${mensaje}"></span>
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+
+    <!-- Tabla -->
+    <div class="card shadow-sm">
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-striped table-hover mb-0 align-middle">
+                    <thead class="table-dark">
+                        <tr>
+                            <th>ID</th>
+                            <th th:text="#{estudiante.nombre}">Nombre</th>
+                            <th th:text="#{estudiante.correo}">Correo</th>
+                            <th th:text="#{estudiante.edad}">Edad</th>
+                            <th th:text="#{estudiante.curso}">Curso</th>
+                            <th class="text-end" th:text="#{acciones}">Acciones</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        <tr th:each="est : ${estudiantes}">
+                            <td th:text="${est.idEstudiante}"></td>
+                            <td th:text="${est.nombre}"></td>
+                            <td th:text="${est.correo}"></td>
+                            <td th:text="${est.edad}"></td>
+                            <td th:text="${est.curso?.nombre}"></td>
+
+                            <td class="text-end">
+                                <div class="btn-group" role="group" aria-label="Acciones">
+                                    <button class="btn btn-sm btn-warning"
+                                            data-bs-toggle="modal"
+                                            data-bs-target="#modalEstudiante"
+                                            th:onclick="'editarEstudiante(' + ${est.idEstudiante} + ')'">
+                                        <i class="bi bi-pencil"></i>
+                                    </button>
+
+                                    <a class="btn btn-sm btn-danger"
+                                       th:href="@{/estudiantes/eliminar/{id}(id=${est.idEstudiante})}"
+                                       onclick="return confirm('¿Eliminar estudiante?')">
+                                        <i class="bi bi-trash"></i>
+                                    </a>
+                                </div>
+                            </td>
+                        </tr>
+
+                        <!-- vacío -->
+                        <tr th:if="${#lists.isEmpty(estudiantes)}">
+                            <td colspan="6" class="text-center py-4 text-muted">
+                                No hay estudiantes registrados.
+                            </td>
+                        </tr>
+                    </tbody>
+
+                </table>
+            </div>
+        </div>
+    </div>
+
+</main>
+
+<!-- Modal Estudiante -->
+<div class="modal fade" id="modalEstudiante" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+
+            <form th:action="@{/estudiantes/guardar}" method="post" id="formEstudiante">
+
+                <div class="modal-header">
+                    <h5 class="modal-title" id="modalEstudianteTitle" th:text="#{modal.titulo.nuevo.estudiante}">
+                        Nuevo Estudiante
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+
+                <div class="modal-body">
+                    <input type="hidden" name="idEstudiante" id="idEstudiante">
+
+                    <div class="mb-3">
+                        <label for="nombreEst" class="form-label" th:text="#{estudiante.nombre}">Nombre</label>
+                        <input type="text" class="form-control" id="nombreEst" name="nombre" required>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="correo" class="form-label" th:text="#{estudiante.correo}">Correo</label>
+                        <input type="email" class="form-control" id="correo" name="correo" required>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="edad" class="form-label" th:text="#{estudiante.edad}">Edad</label>
+                        <input type="number" class="form-control" id="edad" name="edad" required min="1">
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="idCurso" class="form-label" th:text="#{estudiante.curso}">Curso</label>
+                        <select class="form-select" id="idCurso" name="idCurso" required>
+                            <option value="" th:text="#{seleccione}">Seleccione</option>
+                            <option th:each="curso : ${cursos}"
+                                    th:value="${curso.idCurso}"
+                                    th:text="${curso.nombre}">
+                            </option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal" th:text="#{boton.cancelar}">
+                        Cancelar
+                    </button>
+                    <button type="submit" class="btn btn-primary" th:text="#{boton.guardar}">
+                        Guardar
+                    </button>
+                </div>
+
+            </form>
+
+        </div>
+    </div>
+</div>
+
+<footer th:replace="fragments/footer :: footer"></footer>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.2.3/dist/js/bootstrap.bundle.min.js"></script>
+
+<script>
+    function limpiarModalEstudiante() {
+        document.getElementById('formEstudiante').reset();
+        document.getElementById('idEstudiante').value = '';
+        document.getElementById('modalEstudianteTitle').innerText = 'Nuevo Estudiante';
+        document.getElementById('formEstudiante').action = '/estudiantes/guardar';
+    }
+
+    function editarEstudiante(id) {
+        fetch('/estudiantes/editar/' + id)
+            .then(response => response.json())
+            .then(data => {
+                document.getElementById('idEstudiante').value = data.idEstudiante;
+                document.getElementById('nombreEst').value = data.nombre;
+                document.getElementById('correo').value = data.correo;
+                document.getElementById('edad').value = data.edad;
+                document.getElementById('idCurso').value = data.curso ? data.curso.idCurso : '';
+                document.getElementById('modalEstudianteTitle').innerText = 'Editar Estudiante';
+                document.getElementById('formEstudiante').action = '/estudiantes/actualizar';
+            });
+    }
+</script>
+
+</body>
+</html>
